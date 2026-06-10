@@ -1,6 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const session = require('express-session')
+const secretKey = require('./router/auth_users.js').secretKey;
 const customer_routes = require('./router/auth_users.js').authenticated;
 const genl_routes = require('./router/general.js').general;
 
@@ -12,9 +13,19 @@ app.use("/customer",session({secret:"fingerprint_customer",resave: true, saveUni
 
 app.use("/customer/auth/*", function auth(req,res,next){
 //Write the authenication mechanism here
+    const token = req.session.authorization ? req.session.authorization.accessToken : null;
+    try {
+        const decoded = jwt.verify(token, secretKey);
+        req.username = decoded.username;
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            message: 'Unauthorized'
+        });
+    }
 });
  
-const PORT =5000;
+const PORT =2000;
 
 app.use("/customer", customer_routes);
 app.use("/", genl_routes);
