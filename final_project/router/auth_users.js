@@ -28,7 +28,7 @@ regd_users.post('/login', (req, res) => {
 
   req.session.authorization = { accessToken: token, username }
 
-  return res.status(200).json({ token, message: `${username} You're logged in` })
+  return res.status(200).json({ message: `${username} You're logged in` })
 })
 
 regd_users.post('/register', (req, res) => {
@@ -42,15 +42,20 @@ regd_users.post('/register', (req, res) => {
   return res.status(200).json({ message: 'User registered successfully' })
 })
 
+
 // review a book review
-regd_users.put("/auth/review/:isbn", (req, res) => {
-  const { isbn  } = req.params;
-  const { reviews } = req.body; // Assuming the username is sent in the request body
-  if (!books[isbn]) {
-    res.status(404).json({message: "Books not found"})
+regd_users.put("/auth/review/:isbn", async (req, res) => {
+  const { isbn } = req.params;
+  const { review } = req.body;
+  const username = req.session.authorization?.username;
+  try {
+    const book = await getBooksByISBN(isbn);
+    if (!book.reviews) book.reviews = {};
+    book.reviews[username] = review;
+    return res.status(200).json({ message: "Review updated successfully", data: book.reviews });
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
   }
-  books[isbn].reviews = reviews;
-  return res.status(200).json({message: "Review updated successfully" , data: books[isbn]});
 });
 
 // delete a book review
@@ -62,7 +67,7 @@ regd_users.delete("/auth/review/:isbn", (req, res) => {
     });
   }
   books[isbn].reviews = {};
-  return res.status(200).json({message: "Review deleted successfully"});
+  return res.status(200).json({ message: "Review deleted successfully" });
 });
 
 
